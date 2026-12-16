@@ -1,0 +1,3 @@
+# Los mismos saltos de línea en todos los sistemas
+* text=auto eol=lf
+*.png binary

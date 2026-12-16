@@ -1,0 +1,10 @@
+{
+  "id": "opencode-agents",
+  "name": "OpenCode Agents",
+  "version": "0.2.0",
+  "minAppVersion": "1.8.7",
+  "description": "Create OpenCode agents, give them reusable context from your notes, see what fills their context window, and chat with them.",
+  "author": "MarcosRehtanz",
+  "authorUrl": "https://github.com/MarcosRehtanz",
+  "isDesktopOnly": true
+}
