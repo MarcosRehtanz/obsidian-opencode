@@ -5,6 +5,7 @@ import * as path from "path";
 import { JsonRpcMessage, parseJsonRpcBuffer } from "./acp-framing";
 import {
   AcpConfigOption,
+  AcpMcpServer,
   AcpPermissionOption,
   AcpPermissionRequest,
   AcpSessionSummary,
@@ -76,6 +77,21 @@ export class OpenCodeAcpClient {
   private setStatus(status: ConnectionStatus, detail?: string): void {
     this.status = status;
     this.events.onStatusChange?.(status, detail);
+  }
+
+  /** Herramientas propias que se ofrecen en cada sesión. */
+  toolServers: () => Promise<AcpMcpServer[]> = () => Promise.resolve([]);
+  private acceptsHttpTools = false;
+
+  /** Sin las herramientas el chat funciona igual: si fallan, se sigue sin ellas. */
+  private async getToolServers(): Promise<AcpMcpServer[]> {
+    if (!this.acceptsHttpTools) return [];
+    try {
+      return await this.toolServers();
+    } catch (err) {
+      console.error("OpenCode Agents: tool server not available", err);
+      return [];
+    }
   }
 
   /** El último intento de usar `opencode` falló porque el programa no está. */
@@ -154,14 +170,15 @@ export class OpenCodeAcpClient {
         }
       });
 
-      await this.request(
+      const info = (await this.request(
         "initialize",
         {
           protocolVersion: 1,
           clientCapabilities: {},
         },
         20000,
-      );
+      )) as { agentCapabilities?: { mcpCapabilities?: { http?: boolean } } } | null;
+      this.acceptsHttpTools = info?.agentCapabilities?.mcpCapabilities?.http === true;
 
       this.setStatus("connected");
     } catch (err) {
@@ -197,7 +214,7 @@ export class OpenCodeAcpClient {
     await this.ensureStarted();
     return (await this.request(
       "session/new",
-      { cwd: this.vaultPath, mcpServers: [] },
+      { cwd: this.vaultPath, mcpServers: await this.getToolServers() },
       20000,
     )) as { sessionId: string; configOptions: AcpConfigOption[] };
   }
@@ -218,7 +235,7 @@ export class OpenCodeAcpClient {
     await this.ensureStarted();
     return (await this.request(
       "session/load",
-      { sessionId, cwd: this.vaultPath, mcpServers: [] },
+      { sessionId, cwd: this.vaultPath, mcpServers: await this.getToolServers() },
       0,
     )) as { configOptions: AcpConfigOption[] };
   }

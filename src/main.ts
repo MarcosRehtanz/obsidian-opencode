@@ -9,12 +9,17 @@ import { DEFAULT_SETTINGS, OpenCodeSettingTab } from "./settings";
 import { OpenCodeSettings } from "./types";
 import { OpenCodeChatView, VIEW_TYPE_OPENCODE } from "./view";
 import { OpenCodeAgentsView, VIEW_TYPE_OPENCODE_AGENTS } from "./agents-view";
+import { LINK_TOOLS_SERVER } from "./links-model";
+import { LINK_TOOLS_INSTRUCTIONS, linkTools } from "./links-tools";
+import { ToolServer } from "./tool-server";
+import { VaultLinks } from "./vault-links";
 import { t } from "./i18n";
 
 export default class OpenCodePlugin extends Plugin {
   settings!: OpenCodeSettings;
   acpClient!: OpenCodeAcpClient;
   contextStore!: ContextStore;
+  private linkServer!: ToolServer;
   /** Último panel de chat usado (para comandos y para la pestaña de agentes). */
   private lastChat: OpenCodeChatView | null = null;
   /** Opciones de agente y modelo de la última sesión: sirven para un chat en borrador. */
@@ -68,6 +73,16 @@ export default class OpenCodePlugin extends Plugin {
         },
       },
     );
+
+    this.linkServer = new ToolServer(
+      LINK_TOOLS_SERVER,
+      this.manifest.version,
+      LINK_TOOLS_INSTRUCTIONS,
+      linkTools(new VaultLinks(this.app, vaultPath)),
+      () => this.settings.linkTools,
+    );
+    this.acpClient.toolServers = async () =>
+      this.settings.linkTools ? [await this.linkServer.start()] : [];
 
     this.registerView(
       VIEW_TYPE_OPENCODE,
@@ -155,6 +170,7 @@ export default class OpenCodePlugin extends Plugin {
 
   onunload(): void {
     this.acpClient?.stop();
+    this.linkServer?.stop();
   }
 
   getVaultBasePath(): string {

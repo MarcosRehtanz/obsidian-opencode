@@ -12,6 +12,8 @@
 | `src/agents-store.ts`, `src/contexts-store.ts` | Lectura y escritura de archivos |
 | `src/changes-model.ts`, `src/changes-store.ts` | Cambios del agente: leer parches, revertirlos y escribir en el vault |
 | `src/changes-card.ts`, `src/diff-view.ts` | Tarjeta de cambios y diferencias |
+| `src/tool-server.ts` | Servidor MCP local: las herramientas del plugin que usan los agentes |
+| `src/links-tools.ts`, `src/links-model.ts`, `src/vault-links.ts` | Consultas sobre los enlaces entre notas, con el índice de Obsidian |
 | `src/platform.ts` | Diferencias entre Linux, Mac y Windows: dónde buscar OpenCode, PATH y comparación de rutas |
 | `src/setup-guide.ts` | Pasos para instalar OpenCode cuando no se encuentra |
 | `src/i18n.ts`, `src/locales/es.ts` | Idioma: inglés en el código, traducción al español |
@@ -29,6 +31,11 @@
 - Cada entrada de instrucciones admite **256 KB medidos en JSON**; los
   contextos más grandes se parten en `clave`, `clave.2`, … La clave debe
   cumplir `^[a-z0-9][a-z0-9._-]*$`.
+- Los servidores MCP que se pasan en `session/new` o `session/load` quedan para todas las
+  sesiones de ese vault hasta que se cierra el proceso `opencode acp`; no pasan a otros
+  procesos ni aparecen en `/api/mcp`. No se pueden quitar antes: por eso el servidor del
+  plugin deja de contestar si se desactiva en los ajustes. Solo se aceptan por HTTP. El modelo no los ve como
+  herramientas sueltas: los llama desde `execute`, con código (`tools.<servidor>.<herramienta>`).
 - Conectar o desconectar un MCP vale hasta reiniciar OpenCode; no cambia la configuración.
 - En permisos V2 la acción de la terminal se llama `shell`.
 - `session.diff` y `session.revert` **solo funcionan si el vault tiene Git**; sin Git

@@ -41,6 +41,17 @@ También funcionan en inglés: `opencode: context`, `## Instruction` y `## Inclu
 
 Ver servidores MCP, skills, comandos `/` y permisos guardados. Conectar o desconectar servidores MCP y revocar permisos.
 
+### Enlaces entre notas
+
+Los agentes le pueden preguntar a Obsidian cómo se conectan tus notas, con el mismo índice que dibuja la vista gráfica. No hay que configurar nada. Probá con:
+
+- ¿Qué notas enlazan a esta?
+- ¿Cuáles la mencionan sin enlazarla?
+- ¿Cómo se conectan estas dos notas?
+- ¿Qué notas no tiene enlazadas nadie y qué enlaces están rotos?
+
+Las respuestas son listas de notas, así el agente lee solo las que necesita. Se puede desactivar en los ajustes.
+
 ### Chat
 
 - Varios chats a la vez, uno por panel, con un gestor para buscarlos, renombrarlos y borrarlos.
@@ -82,7 +93,7 @@ Si el plugin no encuentra OpenCode, indicá su ruta en los ajustes.
 El plugin no tiene telemetría, publicidad ni cuentas propias. Para funcionar, hace lo siguiente:
 
 - **Ejecuta un programa en tu computadora.** Inicia el `opencode` que tengas instalado, con el vault como carpeta de trabajo. OpenCode puede leer y editar archivos y ejecutar comandos, según sus permisos y los que apruebes.
-- **Red.** El plugin solo se conecta al servicio de OpenCode de tu propia computadora. OpenCode envía tus mensajes, las notas adjuntas, los contextos y lo que lean sus herramientas al proveedor del modelo que elijas, según sus condiciones. Algunos proveedores piden una cuenta o cobran por el uso.
+- **Red.** El plugin solo se conecta al servicio de OpenCode de tu propia computadora. Para que los agentes consulten los enlaces entre notas, además escucha en un puerto local (`127.0.0.1`), al que no llegan otras computadoras. Solo le responde a OpenCode, con una clave que cambia cada vez, y no puede modificar nada. OpenCode envía tus mensajes, las notas adjuntas, los contextos y lo que lean sus herramientas al proveedor del modelo que elijas, según sus condiciones. Algunos proveedores piden una cuenta o cobran por el uso.
 - **Archivos fuera del vault:**
 
 | Ruta | Acceso | Para qué |

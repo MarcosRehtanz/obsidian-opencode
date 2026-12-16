@@ -13,7 +13,7 @@ globalThis.window = globalThis;
 
 const bundle = esbuild.buildSync({
   stdin: {
-    contents: `import "./tests/lang-en"; export * from "./src/acp-client"; export { findOpenCode } from "./src/platform";`,
+    contents: `import "./tests/lang-en"; export * from "./src/acp-client"; export { findOpenCode } from "./src/platform"; export * from "./src/tool-server"; export * from "./src/links-tools";`,
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -28,7 +28,7 @@ new Function("exports", "require", "module", bundle.outputFiles[0].text)(
   (id) => (id === "obsidian" ? {} : require(id)),
   mod,
 );
-const { OpenCodeAcpClient, findOpenCode } = mod.exports;
+const { OpenCodeAcpClient, ToolServer, findOpenCode, linkTools } = mod.exports;
 
 const root = mkdtempSync(path.join(os.tmpdir(), "opencode-agents-"));
 const vault = path.join(root, "Mi vault ñandú");
@@ -43,6 +43,13 @@ const step = async (name, fn) => {
 
 console.log(`${process.platform} ${process.arch}, Node ${process.version}`);
 const client = new OpenCodeAcpClient(vault, "opencode", {});
+const source = {
+  index: () => ({ resolved: {}, unresolved: {}, notes: [] }),
+  resolve: () => null,
+  names: () => [],
+  read: async () => "",
+};
+const toolServer = new ToolServer("obsidian_links", "0", "", linkTools(source));
 let failed = false;
 try {
   await step("avisa cuando la ruta no existe", async () => {
@@ -78,11 +85,27 @@ try {
     await client.deleteSession(sessionId);
     assert.equal(await find(), undefined);
   });
+  await step("OpenCode se conecta a las herramientas del plugin", async () => {
+    const methods = [];
+    const answer = toolServer.answer.bind(toolServer);
+    toolServer.answer = (message) => {
+      methods.push(message.method);
+      return answer(message);
+    };
+    client.toolServers = async () => [await toolServer.start()];
+    const { sessionId } = await client.newSession();
+    for (let i = 0; i < 50 && !methods.includes("initialize"); i++) await new Promise((r) => setTimeout(r, 200));
+    assert.ok(methods.includes("initialize"), `pedidos: ${methods}`);
+    await client.loadSession(sessionId);
+    await client.deleteSession(sessionId);
+    return [...new Set(methods)].join(", ");
+  });
 } catch (err) {
   failed = true;
   console.error(err);
 } finally {
   client.stop();
+  toolServer.stop();
   try {
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   } catch {

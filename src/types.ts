@@ -13,6 +13,8 @@ export interface OpenCodeSettings {
   includeNoteContent: boolean;
   showThoughts: boolean;
   showToolCalls: boolean;
+  /** Los agentes pueden consultar los enlaces entre notas. */
+  linkTools: boolean;
   /** Carpeta de los contextos nuevos; vacío = ubicación de notas nuevas de Obsidian. */
   contextFolder: string;
   /** A partir de cuántos KB un contexto se considera pesado. */
@@ -23,6 +25,14 @@ export interface OpenCodeSettings {
   contextAssignments: Record<string, string[]>;
   /** Último chat usado en el vault: se retoma al abrir el panel. */
   lastSessionId: string;
+}
+
+/** Servidor de herramientas que se le pasa a OpenCode al abrir una sesión. */
+export interface AcpMcpServer {
+  type: "http";
+  name: string;
+  url: string;
+  headers: Array<{ name: string; value: string }>;
 }
 
 export interface AcpConfigOptionValue {

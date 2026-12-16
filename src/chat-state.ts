@@ -10,6 +10,7 @@ import {
   UsageInfo,
 } from "./types";
 import { FileState, changeFromWrite, changesFromMetadata } from "./changes-model";
+import { LINK_TOOLS_SERVER } from "./links-model";
 import { t } from "./i18n";
 
 function normalizeAssistantMessageId(rawId?: string): string {
@@ -95,6 +96,18 @@ function extractOutputPreview(update: AcpToolCallUpdate): string {
   }
   const combined = parts.join("\n").trim();
   return combined.length > 600 ? combined.slice(0, 600) + "\n…" : combined;
+}
+
+/**
+ * Título para las consultas de enlaces. OpenCode las muestra como `execute`,
+ * con un código del estilo `tools.obsidian_links.note_links({ … })`.
+ */
+function linkToolTitle(tc: AcpToolCallUpdate): string | undefined {
+  if (tc.title?.startsWith(LINK_TOOLS_SERVER)) return t("Links between notes");
+  const code = tc.rawInput?.code;
+  if (typeof code !== "string") return undefined;
+  const used = [...code.matchAll(/\btools\.(\w+)/g)].map((m) => m[1]);
+  return used.length > 0 && used.every((name) => name === LINK_TOOLS_SERVER) ? t("Links between notes") : undefined;
 }
 
 /** Lee un archivo por su ruta absoluta: `null` = no existe, `undefined` = no se pudo leer. */
@@ -188,7 +201,7 @@ export function applySessionUpdate(
       const entry: ToolCallEntry = {
         toolCallId: tc.toolCallId,
         name: tc.name ?? tc.kind ?? "tool",
-        title: tc.title ?? tc.name ?? t("Tool"),
+        title: linkToolTitle(tc) ?? tc.title ?? tc.name ?? t("Tool"),
         kind: tc.kind ?? "other",
         status: tc.status ?? "pending",
         locations: extractLocations(tc.locations),
@@ -209,7 +222,7 @@ export function applySessionUpdate(
         );
         if (found) {
           if (tc.status) found.status = tc.status;
-          if (tc.title) found.title = tc.title;
+          if (tc.title) found.title = linkToolTitle(tc) ?? tc.title;
           if (tc.kind) found.kind = tc.kind;
           const locs = extractLocations(tc.locations);
           if (locs.length > 0) found.locations = locs;

@@ -41,6 +41,17 @@ Spanish notes work too: `opencode: contexto`, `## Instrucción` and `## Notas in
 
 See MCP servers, skills, slash commands and saved permissions. Connect or disconnect MCP servers and revoke permissions.
 
+### Links between notes
+
+Agents can ask Obsidian how your notes are connected, with the same index that draws the graph view. There is nothing to set up. Try asking:
+
+- Which notes link to this one?
+- Which notes mention it without linking to it?
+- How are these two notes connected?
+- Which notes have no links to them, and which links are broken?
+
+The answers are lists of notes, so the agent only reads the ones it needs. You can turn this off in the settings.
+
 ### Chat
 
 - Several chats at once, one per panel, with a manager to search, rename and delete them.
@@ -82,7 +93,7 @@ If the plugin can't find OpenCode, set its path in the plugin settings.
 The plugin has no telemetry, ads or accounts of its own. To do its job, it does the following:
 
 - **Runs a program on your computer.** It starts your installed `opencode` with the vault as its working folder. OpenCode can read and edit files and run commands, depending on its permissions and the ones you approve.
-- **Network.** The plugin only connects to the OpenCode service on your own computer. OpenCode sends your messages, attached notes, contexts and whatever its tools read to the model provider you select, under that provider's terms. Some providers need an account or charge for usage.
+- **Network.** The plugin only connects to the OpenCode service on your own computer. So that agents can query the links between notes, it also listens on a local port (`127.0.0.1`), which other computers can't reach. It only answers OpenCode, with a password that changes each time, and it can't change anything. OpenCode sends your messages, attached notes, contexts and whatever its tools read to the model provider you select, under that provider's terms. Some providers need an account or charge for usage.
 - **Files outside the vault:**
 
 | Path | Access | Why |

@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: OpenCodeSettings = {
   includeNoteContent: true,
   showThoughts: false,
   showToolCalls: true,
+  linkTools: true,
   contextFolder: "",
   heavyContextKB: 64,
   contextFrontmatter: "",
@@ -101,6 +102,20 @@ export class OpenCodeSettingTab extends PluginSettingTab {
             this.plugin.settings.showToolCalls = value;
             await this.plugin.saveSettings();
             this.plugin.refreshView();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName(t("Let agents query links between notes"))
+      .setDesc(
+        t("Agents can ask Obsidian which notes link to each other, which are orphans and which links are broken. Turning it on applies to chats you open from now on."),
+      )
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.linkTools)
+          .onChange(async (value) => {
+            this.plugin.settings.linkTools = value;
+            await this.plugin.saveSettings();
           }),
       );
 

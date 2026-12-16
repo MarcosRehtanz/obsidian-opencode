@@ -301,6 +301,10 @@ export const es = {
   "Show tool calls": "Mostrar bloques de herramientas",
   "Shows the read, edit and shell calls made by OpenCode.":
     "Muestra las llamadas a lectura/edición/shell hechas por OpenCode.",
+  "Let agents query links between notes": "Permitir que los agentes consulten los enlaces entre notas",
+  "Agents can ask Obsidian which notes link to each other, which are orphans and which links are broken. Turning it on applies to chats you open from now on.":
+    "Los agentes le pueden preguntar a Obsidian qué notas se enlazan, cuáles están sueltas y qué enlaces están rotos. Al activarlo, vale para los chats que abras desde ahora.",
+  "Links between notes": "Enlaces entre notas",
   "Folder for new contexts": "Carpeta para contextos nuevos",
   "Where new context notes are created. Leave empty to use Obsidian's location for new notes. Contexts are recognized by the property “opencode: context”, wherever they are.":
     "Dónde se crean las notas de contexto nuevas. Vacío: la ubicación de notas nuevas de Obsidian. Los contextos se reconocen por la propiedad «opencode: contexto», estén donde estén.",
