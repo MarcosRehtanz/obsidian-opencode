@@ -16,6 +16,8 @@ export interface LinkSource {
   index(): LinkIndex;
   /** Ruta del archivo al que lleva un nombre, una ruta o un `[[enlace]]`. */
   resolve(name: string): string | null;
+  /** Ruta de una carpeta del vault (`""` es la raíz), o `null` si no existe. */
+  folder(name: string): string | null;
   /** Título y alias de una nota. */
   names(path: string): string[];
   read(path: string): Promise<string>;
@@ -49,14 +51,6 @@ function text(args: Record<string, unknown>, key: string): string {
   return value.trim();
 }
 
-/** Filtro por carpeta; sin carpeta pasa todo. */
-function inFolder(args: Record<string, unknown>): (path: string) => boolean {
-  const value = args.folder;
-  if (typeof value !== "string") return () => true;
-  const folder = value.trim().replace(/^[./]+|\/+$/g, "");
-  return folder ? (path) => path.startsWith(`${folder}/`) : () => true;
-}
-
 const NOTE = { type: "string", description: "Note name, path or [[link]]" };
 const FOLDER = { type: "string", description: "Only notes in this folder (optional)" };
 
@@ -67,6 +61,15 @@ const schema = (properties: Record<string, unknown>, required: string[] = []) =>
 });
 
 export function linkTools(source: LinkSource): VaultTool[] {
+  /** Filtro por carpeta; sin carpeta pasa todo. Si no existe, avisa: «ninguna» sería falso. */
+  const inFolder = (args: Record<string, unknown>): ((path: string) => boolean) => {
+    const name = typeof args.folder === "string" ? args.folder.trim() : "";
+    if (!name) return () => true;
+    const folder = source.folder(name);
+    if (folder === null) throw new Error(`There is no folder called "${name}" in this vault.`);
+    return folder ? (path) => path.startsWith(`${folder}/`) : () => true;
+  };
+
   const find = (name: string): string => {
     const path = source.resolve(name);
     if (path) return path;
@@ -124,10 +127,11 @@ export function linkTools(source: LinkSource): VaultTool[] {
         const names = source.names(path);
         const pattern = mentionPattern(names);
         if (!pattern) return `The title of ${path} is too short to search for.`;
+        const keep = inFolder(args);
         const { notes, resolved } = source.index();
         const linked = new Set([path, ...linksTo(resolved, path).map((l) => l.path)]);
         const found: LinkCount[] = [];
-        for (const note of notes.filter((n) => !linked.has(n)).filter(inFolder(args))) {
+        for (const note of notes.filter((n) => !linked.has(n) && keep(n))) {
           const count = withoutLinks(await source.read(note)).match(pattern)?.length ?? 0;
           if (count > 0) found.push({ path: note, count });
         }

@@ -49,6 +49,7 @@ const texts = {
 const source = {
   index: () => index,
   resolve: (name) => index.notes.find((p) => p === name || p.endsWith(`/${name}.md`) || p === `${name}.md`) ?? null,
+  folder: (name) => ({ Huerta: "Huerta", "Huerta/": "Huerta", "/vault/Huerta": "Huerta", "/": "" })[name] ?? null,
   names: (path) => (path === "Huerta/Plan.md" ? ["Plan", "Proyecto Huerta"] : [path.split("/").pop().slice(0, -3)]),
   read: async (path) => texts[path] ?? "",
 };
@@ -105,6 +106,12 @@ test("las herramientas devuelven listas de notas, no su contenido", async () => 
   assert.doesNotMatch(mentions, /Inicio|Isla|Según/);
   assert.match(await tools.unlinked_mentions.run({ note: "Plan", folder: "Huerta/" }), /\(1\):\n- Huerta\/Riego/);
   assert.equal(await tools.orphan_notes.run({ folder: "Huerta" }), "Notes with no incoming links: none");
+  assert.match(await tools.orphan_notes.run({ folder: "/" }), /Suelta/);
+  assert.match(await tools.broken_links.run({ folder: "/vault/Huerta" }), /^- Compost ← Huerta\/Plan\.md$/m);
+  // «Ninguna» sería una respuesta falsa.
+  for (const name of ["orphan_notes", "broken_links", "unlinked_mentions"]) {
+    await assert.rejects(tools[name].run({ note: "Plan", folder: "Huerto" }), /no folder called "Huerto"/);
+  }
   assert.match(await tools.broken_links.run({}), /- Compost ← Huerta\/Plan\.md, Inicio\.md\n- Abono ← Inicio\.md/);
 });
 

@@ -1,7 +1,7 @@
 import { App, TFile, getLinkpath, normalizePath, parseFrontMatterAliases } from "obsidian";
 import { LinkIndex } from "./links-model";
 import { LinkSource } from "./links-tools";
-import { pathInside } from "./platform";
+import { pathInside, samePath } from "./platform";
 
 /** Los enlaces del vault, tal como los tiene Obsidian en memoria. */
 export class VaultLinks implements LinkSource {
@@ -29,6 +29,16 @@ export class VaultLinks implements LinkSource {
       this.app.vault.getFileByPath(`${path}.md`) ??
       this.app.metadataCache.getFirstLinkpathDest(path.replace(/\.md$/i, ""), "");
     return file?.path ?? null;
+  }
+
+  folder(name: string): string | null {
+    if (samePath(name.replace(/[\\/]+$/, ""), this.vaultPath)) return "";
+    const path = normalizePath((pathInside(name, this.vaultPath) ?? name).replace(/^\.(?=[\\/]|$)/, ""));
+    if (path === "/" || path === "") return "";
+    const exact = this.app.vault.getFolderByPath(path);
+    if (exact) return exact.path;
+    const lower = path.toLowerCase();
+    return this.app.vault.getAllFolders().find((f) => f.path.toLowerCase() === lower)?.path ?? null;
   }
 
   names(path: string): string[] {

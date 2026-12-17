@@ -34,8 +34,10 @@
 - Los servidores MCP que se pasan en `session/new` o `session/load` quedan para todas las
   sesiones de ese vault hasta que se cierra el proceso `opencode acp`; no pasan a otros
   procesos ni aparecen en `/api/mcp`. No se pueden quitar antes: por eso el servidor del
-  plugin deja de contestar si se desactiva en los ajustes. Solo se aceptan por HTTP. El modelo no los ve como
-  herramientas sueltas: los llama desde `execute`, con código (`tools.<servidor>.<herramienta>`).
+  plugin deja de contestar si se desactiva en los ajustes. Con dos vaults abiertos, cada
+  uno usa el suyo aunque se llamen igual. Solo se aceptan por HTTP. El modelo no los ve
+  como herramientas sueltas: los llama desde `execute`, con código
+  (`tools.<servidor>.<herramienta>`).
 - Conectar o desconectar un MCP vale hasta reiniciar OpenCode; no cambia la configuración.
 - En permisos V2 la acción de la terminal se llama `shell`.
 - `session.diff` y `session.revert` **solo funcionan si el vault tiene Git**; sin Git
