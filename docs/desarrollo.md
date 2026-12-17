@@ -14,6 +14,7 @@
 | `src/changes-card.ts`, `src/diff-view.ts` | Tarjeta de cambios y diferencias |
 | `src/tool-server.ts` | Servidor MCP local: las herramientas del plugin que usan los agentes |
 | `src/links-tools.ts`, `src/links-model.ts`, `src/vault-links.ts` | Consultas sobre los enlaces entre notas, con el índice de Obsidian |
+| `src/chat-actions-model.ts` | Bifurcar y resumir chats: IDs de mensajes, nombres de las copias y estado del resumen |
 | `src/platform.ts` | Diferencias entre Linux, Mac y Windows: dónde buscar OpenCode, PATH y comparación de rutas |
 | `src/setup-guide.ts` | Pasos para instalar OpenCode cuando no se encuentra |
 | `src/i18n.ts`, `src/locales/es.ts` | Idioma: inglés en el código, traducción al español |
@@ -39,6 +40,16 @@
   como herramientas sueltas: los llama desde `execute`, con código
   (`tools.<servidor>.<herramienta>`).
 - Conectar o desconectar un MCP vale hasta reiniciar OpenCode; no cambia la configuración.
+- Bifurcar: `POST /api/session/{id}/fork`, con `{ before: <ID del mensaje> }` para cortar
+  antes de un mensaje. La copia no lleva `parentID`, así que aparece en la lista de chats;
+  OpenCode la titula «… (fork #1)» siempre, por eso el plugin la renombra.
+- `GET /api/session/{id}/message` devuelve del más nuevo al más viejo salvo `order=asc`.
+  Al reabrir un chat, ACP manda el ID de cada mensaje del usuario (`messageId`); en los que
+  se envían en vivo no viene, y el plugin los ubica por orden.
+- Resumir: `POST /api/session/{id}/compact` lo deja en cola y corre enseguida si el chat
+  está quieto. Un mensaje nuevo mientras tanto lo corta («Compaction was interrupted»):
+  por eso el panel encola lo que se escriba hasta que termina. El estado se lee en
+  `GET /api/session/{id}/message/{id del resumen}`.
 - En permisos V2 la acción de la terminal se llama `shell`.
 - `session.diff` y `session.revert` **solo funcionan si el vault tiene Git**; sin Git
   responden bien, pero vacíos. Por eso el plugin revierte los parches por su cuenta.

@@ -3,6 +3,7 @@ import {
   ItemView,
   MarkdownRenderer,
   MarkdownView,
+  Menu,
   Notice,
   TFile,
   ViewStateResult,
@@ -12,7 +13,8 @@ import {
 import { ChangesCard, renderProposedChanges } from "./changes-card";
 import { ChangedFile, FileState, groupByFile } from "./changes-model";
 import { ChatsModal } from "./chats-modal";
-import { friendlyError, relativeTime, sessionTitle } from "./sessions-model";
+import { forkTitle, openCodeMessageId } from "./chat-actions-model";
+import { friendlyError, isDefaultTitle, relativeTime, sessionTitle } from "./sessions-model";
 import { renderSetupGuide } from "./setup-guide";
 import { slashPath } from "./platform";
 import {
@@ -321,6 +323,30 @@ export class OpenCodeChatView extends ItemView {
     setIcon(chatsBtn, "messages-square");
     chatsBtn.addEventListener("click", () => {
       new ChatsModal(this.app, this.plugin, this).open();
+    });
+
+    const chatMenuBtn = actions.createEl("button", {
+      cls: "clickable-icon opencode-icon-btn",
+      attr: { "aria-label": t("Chat actions: fork, summarize") },
+    });
+    setIcon(chatMenuBtn, "git-branch");
+    chatMenuBtn.addEventListener("click", (evt) => {
+      const menu = new Menu();
+      menu.addItem((item) =>
+        item
+          .setTitle(t("Fork chat"))
+          .setIcon("git-branch")
+          .setDisabled(!this.currentSessionId)
+          .onClick(() => void this.forkChat()),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle(t("Summarize chat"))
+          .setIcon("fold-vertical")
+          .setDisabled(!this.currentSessionId)
+          .onClick(() => void this.summarizeChat()),
+      );
+      menu.showAtMouseEvent(evt);
     });
 
     const splitBtn = actions.createEl("button", {
@@ -1527,13 +1553,7 @@ export class OpenCodeChatView extends ItemView {
       this.setGenerating(false);
       this.syncMessagesDOM(true);
 
-      if (this.currentSessionId === sessionId && this.messageQueue.length > 0) {
-        const next = this.messageQueue.shiftForSession(sessionId);
-        this.renderQueue();
-        if (next) {
-          void this.executePromptTurn(next.sessionId, next.text, next.attachments);
-        }
-      }
+      this.runNextQueued(sessionId);
     }
   }
 
@@ -1549,6 +1569,89 @@ export class OpenCodeChatView extends ItemView {
       "aria-label",
       generating ? t("Add to queue") : t("Send message"),
     );
+  }
+
+  /**
+   * Abre en este panel una copia del chat. Con `beforeItemId`, la copia llega
+   * hasta justo antes de ese mensaje; con `edit`, ese mensaje vuelve al cuadro
+   * para cambiarlo y reenviarlo. El chat original no cambia.
+   */
+  private async forkChat(beforeItemId?: string, edit = false): Promise<void> {
+    const sessionId = this.currentSessionId;
+    if (!sessionId) return;
+    if (this.isGenerating) {
+      new Notice(t("Wait for the reply to finish, or stop it, before forking the chat."));
+      return;
+    }
+    const message = beforeItemId
+      ? this.items.find(
+          (i): i is Extract<ChatItem, { type: "message" }> => i.type === "message" && i.id === beforeItemId,
+        )
+      : undefined;
+    try {
+      let before: string | undefined;
+      if (beforeItemId) {
+        const ids = await this.plugin.acpClient.listUserMessageIds(sessionId);
+        before = openCodeMessageId(this.items, beforeItemId, ids) ?? undefined;
+        if (!before) {
+          new Notice(t("Couldn't find this message in OpenCode. Reopen the chat and try again."));
+          return;
+        }
+      }
+      const forkId = await this.plugin.acpClient.forkSession(sessionId, before);
+      const original = this.sessions.find((s) => s.sessionId === sessionId)?.title;
+      const title = isDefaultTitle(original) ? null : forkTitle(original, this.sessions.map((s) => s.title ?? ""));
+      if (title) await this.plugin.acpClient.renameSession(forkId, title).catch(() => undefined);
+      await this.switchSession(forkId);
+      await this.refreshSessionList();
+      this.pushSystemMessage(
+        beforeItemId ? t("This is a copy of the chat up to the message you chose. The original didn't change.") : t("This is a copy of the chat. The original didn't change."),
+      );
+      if (edit && message) {
+        this.inputEl.value = message.text;
+        this.attachments = (message.attachments ?? []).slice();
+        this.renderAttachments();
+        this.autoResizeInput();
+        this.inputEl.focus();
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.pushSystemMessage(t("Couldn't fork the chat: {0}", msg), true);
+    }
+  }
+
+  /** Resume la charla para liberar la ventana de contexto. */
+  private async summarizeChat(): Promise<void> {
+    const sessionId = this.currentSessionId;
+    if (!sessionId) return;
+    if (this.isGenerating) {
+      new Notice(t("Wait for the reply to finish, or stop it, before summarizing the chat."));
+      return;
+    }
+    // Mientras se resume, lo que se escriba queda en la cola: un mensaje nuevo cortaría el resumen.
+    this.setGenerating(true);
+    this.pushSystemMessage(t("Summarizing the chat…"));
+    try {
+      await this.plugin.acpClient.compactSession(sessionId);
+      this.usageInfo = null;
+      this.updateUsageUI();
+      this.pushSystemMessage(
+        t("Chat summarized. The agent keeps the summary instead of the whole conversation, which is still saved and shown here."),
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.pushSystemMessage(t("Couldn't summarize the chat: {0}", msg), true);
+    } finally {
+      this.setGenerating(false);
+      this.runNextQueued(sessionId);
+    }
+  }
+
+  private runNextQueued(sessionId: string): void {
+    if (this.currentSessionId !== sessionId || this.messageQueue.length === 0) return;
+    const next = this.messageQueue.shiftForSession(sessionId);
+    this.renderQueue();
+    if (next) void this.executePromptTurn(next.sessionId, next.text, next.attachments);
   }
 
   private pushSystemMessage(text: string, isError = false): void {
@@ -1901,6 +2004,21 @@ export class OpenCodeChatView extends ItemView {
     });
 
     let actionsEl: HTMLElement | null = null;
+    if (item.role === "user") {
+      actionsEl = headerEl.createDiv({ cls: "opencode-msg-actions" });
+      const forkBtn = actionsEl.createEl("button", {
+        cls: "clickable-icon opencode-msg-action-btn",
+        attr: { "aria-label": t("Fork from here: a copy of the chat up to this message") },
+      });
+      setIcon(forkBtn, "git-branch");
+      forkBtn.addEventListener("click", () => void this.forkChat(item.id));
+      const editBtn = actionsEl.createEl("button", {
+        cls: "clickable-icon opencode-msg-action-btn",
+        attr: { "aria-label": t("Edit and resend in a copy of the chat") },
+      });
+      setIcon(editBtn, "pencil");
+      editBtn.addEventListener("click", () => void this.forkChat(item.id, true));
+    }
     if (item.role === "assistant") {
       actionsEl = headerEl.createDiv({ cls: "opencode-msg-actions is-hidden" });
 

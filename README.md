@@ -58,6 +58,8 @@ The answers are lists of notes, so the agent only reads the ones it needs. You c
 - Attach the active note, a selection or images. Type `@` to mention a note and `/` to run a command.
 - Approve or reject actions when OpenCode asks for permission.
 - Insert a reply into the active note or save it as a new one.
+- Fork a chat to try another direction without losing the original, from the start or from any of your messages. To change a message and send it again, the plugin opens a copy up to that message, so the original stays as it was.
+- Summarize a long chat when it fills the model's context window. The agent keeps the summary; the whole conversation is still saved and shown.
 
 ### Review and undo changes
 

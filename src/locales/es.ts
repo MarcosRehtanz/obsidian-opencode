@@ -501,4 +501,41 @@ export const es = {
   "Not found": "No encontrado",
   "OpenCode wasn't found: only agents stored in files are shown. Open the chat to see how to install it.":
     "No se encontró OpenCode: solo se muestran los agentes guardados en archivos. Abrí el chat para ver cómo instalarlo.",
+  "Chat actions: fork, summarize":
+    "Acciones del chat: bifurcar, resumir",
+  "Fork chat":
+    "Bifurcar chat",
+  "Summarize chat":
+    "Resumir chat",
+  "Fork from here: a copy of the chat up to this message":
+    "Bifurcar desde acá: una copia del chat hasta este mensaje",
+  "Edit and resend in a copy of the chat":
+    "Editar y reenviar en una copia del chat",
+  "Wait for the reply to finish, or stop it, before forking the chat.":
+    "Esperá a que termine la respuesta, o detenela, antes de bifurcar el chat.",
+  "Couldn't find this message in OpenCode. Reopen the chat and try again.":
+    "No se encontró este mensaje en OpenCode. Volvé a abrir el chat y probá de nuevo.",
+  "This is a copy of the chat up to the message you chose. The original didn't change.":
+    "Esta es una copia del chat hasta el mensaje que elegiste. El original no cambió.",
+  "This is a copy of the chat. The original didn't change.":
+    "Esta es una copia del chat. El original no cambió.",
+  "Couldn't fork the chat: {0}":
+    "No se pudo bifurcar el chat: {0}",
+  "Wait for the reply to finish, or stop it, before summarizing the chat.":
+    "Esperá a que termine la respuesta, o detenela, antes de resumir el chat.",
+  "Summarizing the chat…":
+    "Resumiendo el chat…",
+  "Chat summarized. The agent keeps the summary instead of the whole conversation, which is still saved and shown here.":
+    "Chat resumido. El agente se queda con el resumen en lugar de toda la charla, que sigue guardada y se ve acá.",
+  "Couldn't summarize the chat: {0}":
+    "No se pudo resumir el chat: {0}",
+  "OpenCode didn't return the new chat.":
+    "OpenCode no devolvió el chat nuevo.",
+  "OpenCode didn't confirm the summary.":
+    "OpenCode no confirmó el resumen.",
+  "The summary didn't finish.":
+    "El resumen no terminó.",
+  "The summary is taking too long. Check the chat again in a while.":
+    "El resumen está tardando demasiado. Volvé a mirar el chat en un rato.",
+  "{0} (copy {1})": "{0} (copia {1})",
 } as const;

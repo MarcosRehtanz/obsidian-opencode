@@ -22,6 +22,7 @@ import { buildApiPath, countApiItems, parseAgentModel } from "./opencode-api";
 import { childEnv, configDir, customExecutable, findOpenCode } from "./platform";
 import { ApiAgent, ApiModel, parseApiAgents, parseApiModels } from "./agents-model";
 import { ChatSession, parseApiSessions } from "./sessions-model";
+import { parseCompaction, parseMessagePage } from "./chat-actions-model";
 import { changesFromDiffs } from "./changes-model";
 import { t } from "./i18n";
 
@@ -460,6 +461,59 @@ export class OpenCodeAcpClient {
 
   async renameSession(sessionId: string, title: string): Promise<void> {
     await this.expectOk("PATCH", `/api/session/${encodeURIComponent(sessionId)}`, { title });
+  }
+
+  /** IDs de los mensajes del usuario en un chat, del más viejo al más nuevo. */
+  async listUserMessageIds(sessionId: string): Promise<string[]> {
+    const base = `/api/session/${encodeURIComponent(sessionId)}/message?type=user`;
+    const ids: string[] = [];
+    let page = `${base}&order=asc&limit=200`;
+    for (let i = 0; i < 100; i++) {
+      const res = await this.httpApi("GET", page);
+      if (res.status >= 400) throw new Error(t("OpenCode answered {0}", res.status));
+      const { ids: more, next } = parseMessagePage(res.text);
+      ids.push(...more);
+      if (!next || more.length === 0) break;
+      page = `${base}&cursor=${encodeURIComponent(next)}`;
+    }
+    return ids;
+  }
+
+  /**
+   * Copia un chat en uno nuevo. Con `beforeMessageId`, la copia llega hasta
+   * justo antes de ese mensaje. El original no cambia. Devuelve el ID nuevo.
+   */
+  async forkSession(sessionId: string, beforeMessageId?: string): Promise<string> {
+    const res = await this.httpApi(
+      "POST",
+      `/api/session/${encodeURIComponent(sessionId)}/fork`,
+      beforeMessageId ? { before: beforeMessageId } : {},
+    );
+    if (res.status >= 400) throw new Error(t("OpenCode answered {0}: {1}", res.status, res.text.slice(0, 200)));
+    const id = (JSON.parse(res.text) as { data?: { id?: unknown } }).data?.id;
+    if (typeof id !== "string") throw new Error(t("OpenCode didn't return the new chat."));
+    return id;
+  }
+
+  /**
+   * Resume la charla para liberar la ventana de contexto y espera a que
+   * termine. La charla completa sigue guardada y visible.
+   */
+  async compactSession(sessionId: string, timeoutMs = 5 * 60_000): Promise<void> {
+    const sid = encodeURIComponent(sessionId);
+    const res = await this.httpApi("POST", `/api/session/${sid}/compact`, {});
+    if (res.status >= 400) throw new Error(t("OpenCode answered {0}: {1}", res.status, res.text.slice(0, 200)));
+    const id = (JSON.parse(res.text) as { data?: { id?: unknown } }).data?.id;
+    if (typeof id !== "string") throw new Error(t("OpenCode didn't confirm the summary."));
+    const end = Date.now() + timeoutMs;
+    while (Date.now() < end) {
+      await new Promise((r) => window.setTimeout(r, 1000));
+      const msg = await this.httpApi("GET", `/api/session/${sid}/message/${encodeURIComponent(id)}`);
+      const state = parseCompaction(msg.status, msg.text);
+      if (state.status === "done") return;
+      if (state.status === "failed") throw new Error(state.error || t("The summary didn't finish."));
+    }
+    throw new Error(t("The summary is taking too long. Check the chat again in a while."));
   }
 
   async deleteSession(sessionId: string): Promise<void> {

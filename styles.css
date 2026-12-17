@@ -333,6 +333,7 @@
 }
 
 .opencode-msg-assistant:hover .opencode-msg-actions,
+.opencode-msg-user:hover .opencode-msg-actions,
 .opencode-msg-actions:focus-within {
   opacity: 1;
 }

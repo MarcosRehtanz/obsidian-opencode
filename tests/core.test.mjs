@@ -981,3 +981,38 @@ test("títulos por defecto de OpenCode y errores conocidos", () => {
   assert.match(sessions.friendlyError("Internal error: Free usage limit reached. Connect a provider…"), /Elegí otro modelo/);
   assert.equal(sessions.friendlyError("timeout"), null);
 });
+
+const { forkTitle, openCodeMessageId, parseCompaction, parseMessagePage } = loadTsModule("src/chat-actions-model.ts");
+
+test("bifurcar: encuentra el ID de OpenCode de un mensaje del usuario", () => {
+  const msg = (id, role = "user") => ({ type: "message", id, role, text: id, thought: "", toolCalls: [] });
+  const reopened = [msg("msg_a"), msg("r1", "assistant"), msg("msg_b")];
+  assert.equal(openCodeMessageId(reopened, "msg_b", ["msg_a", "msg_b"]), "msg_b");
+  // Los enviados en esta sesión del panel no traen ID: se ubican por orden.
+  const live = [msg("msg_a"), { type: "system", id: "s", text: "" }, msg("local-user-1"), msg("local-user-2")];
+  assert.equal(openCodeMessageId(live, "local-user-2", ["msg_a", "msg_x", "msg_y"]), "msg_y");
+  // Si no coinciden las cantidades, no se adivina.
+  assert.equal(openCodeMessageId(live, "local-user-2", ["msg_a", "msg_x"]), null);
+  assert.equal(openCodeMessageId(live, "no-existe", ["msg_a", "msg_x", "msg_y"]), null);
+});
+
+test("bifurcar y resumir: lee las respuestas de la API", () => {
+  assert.deepEqual(parseMessagePage('{"data":[{"id":"msg_1"},{"id":"msg_2"}],"cursor":{"next":"c2"}}'), {
+    ids: ["msg_1", "msg_2"],
+    next: "c2",
+  });
+  assert.deepEqual(parseMessagePage("roto"), { ids: [], next: null });
+  assert.deepEqual(parseCompaction(404, ""), { status: "pending" });
+  assert.deepEqual(parseCompaction(200, '{"data":{"status":"completed"}}'), { status: "done" });
+  assert.deepEqual(parseCompaction(200, '{"status":"failed","error":{"message":"Compaction was interrupted"}}'), {
+    status: "failed",
+    error: "Compaction was interrupted",
+  });
+});
+
+test("bifurcar: cada copia tiene su nombre", () => {
+  assert.equal(forkTitle("Plan de riego", []), "Plan de riego (copia 1)");
+  assert.equal(forkTitle("Plan de riego (copia 1)", ["Plan de riego", "Plan de riego (copia 1)"]), "Plan de riego (copia 2)");
+  assert.equal(forkTitle("Plan de riego (fork #1)", ["Plan de riego (copia 1)"]), "Plan de riego (copia 2)");
+  assert.equal(forkTitle("", []), null);
+});
