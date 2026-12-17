@@ -68,3 +68,23 @@ export function forkTitle(original: string | undefined, existing: string[]): str
     if (!taken.has(title)) return title;
   }
 }
+
+/**
+ * La charla como Markdown, para guardarla como nota: tus mensajes y las
+ * respuestas, con los adjuntos como enlaces. Sin pensamientos ni avisos.
+ */
+export function chatToMarkdown(title: string, items: ChatItem[], exportedAt: Date): string {
+  const date = exportedAt.toISOString().slice(0, 10);
+  const out = [`# ${title}`, "", `> ${t("OpenCode chat, exported on {0}.", date)}`];
+  for (const item of items) {
+    if (item.type !== "message" || !item.text.trim()) continue;
+    out.push("", `## ${item.role === "user" ? t("You") : "OpenCode"}`, "", item.text.trim());
+    const files = (item.attachments ?? []).filter((a) => a.kind !== "image").map((a) => a.filePath);
+    const unique = [...new Set(files)];
+    if (unique.length > 0) {
+      const links = unique.map((p) => `[[${p.replace(/\.md$/i, "")}]]`).join(", ");
+      out.push("", t("Attached: {0}", links));
+    }
+  }
+  return out.join("\n") + "\n";
+}

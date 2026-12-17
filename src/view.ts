@@ -13,7 +13,8 @@ import {
 import { ChangesCard, renderProposedChanges } from "./changes-card";
 import { ChangedFile, FileState, groupByFile } from "./changes-model";
 import { ChatsModal } from "./chats-modal";
-import { forkTitle, openCodeMessageId } from "./chat-actions-model";
+import { chatToMarkdown, forkTitle, openCodeMessageId } from "./chat-actions-model";
+import { linkedNotes } from "./links-model";
 import { friendlyError, isDefaultTitle, relativeTime, sessionTitle } from "./sessions-model";
 import { renderSetupGuide } from "./setup-guide";
 import { slashPath } from "./platform";
@@ -160,6 +161,9 @@ function permissionOptionLabel(opt: AcpPermissionOption): string {
   }
 }
 
+/** Máximo de notas enlazadas que se adjuntan de una vez. */
+const MAX_LINKED_NOTES = 20;
+
 export class OpenCodeChatView extends ItemView {
   private items: ChatItem[] = [];
   private attachments: ContextAttachment[] = [];
@@ -183,6 +187,8 @@ export class OpenCodeChatView extends ItemView {
   private availableCommands: AcpAvailableCommand[] = [];
   private usageInfo: UsageInfo | null = null;
   private isGenerating = false;
+  /** Notas adjuntadas como enlazadas de otra: su etiqueta no ofrece sumar las suyas. */
+  private attachedViaLinks = new Set<string>();
   private isReplayingHistory = false;
   private renderTimer: number | null = null;
 
@@ -345,6 +351,13 @@ export class OpenCodeChatView extends ItemView {
           .setIcon("fold-vertical")
           .setDisabled(!this.currentSessionId)
           .onClick(() => void this.summarizeChat()),
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle(t("Export chat as note"))
+          .setIcon("file-output")
+          .setDisabled(!this.items.some((i) => i.type === "message"))
+          .onClick(() => void this.exportChat()),
       );
       menu.showAtMouseEvent(evt);
     });
@@ -1196,6 +1209,55 @@ export class OpenCodeChatView extends ItemView {
     this.inputEl?.focus();
   }
 
+  /** Adjunta la nota activa y las notas que enlaza. */
+  async attachActiveNoteWithLinks(): Promise<void> {
+    const file = this.app.workspace.getActiveFile();
+    if (!file) {
+      new Notice(t("There is no active note."));
+      return;
+    }
+    await this.attachFile(file);
+    await this.attachLinkedNotes(file.path);
+    this.inputEl?.focus();
+  }
+
+  /** Suma las notas que enlaza `path`, hasta un máximo, y avisa cuántas y cuánto pesan. */
+  private async attachLinkedNotes(path: string): Promise<void> {
+    const { notes, total } = linkedNotes(this.app.metadataCache.resolvedLinks, path, MAX_LINKED_NOTES);
+    if (total === 0) {
+      new Notice(t("This note doesn't link to other notes."));
+      return;
+    }
+    let bytes = 0;
+    for (const notePath of notes) {
+      const linked = this.app.vault.getFileByPath(notePath);
+      if (!linked) continue;
+      if (!this.attachments.some((a) => a.kind === "note" && a.filePath === notePath)) {
+        this.attachedViaLinks.add(notePath);
+      }
+      await this.attachFile(linked);
+      bytes += linked.stat.size;
+    }
+    const kb = formatKB(bytes);
+    new Notice(
+      total > notes.length
+        ? t("Attached {0} of the {1} linked notes ({2}): the ones it links to most.", notes.length, total, kb)
+        : t("Attached {0} linked notes ({1}).", notes.length, kb),
+    );
+  }
+
+  /** Guarda la charla como una nota nueva. */
+  private async exportChat(): Promise<void> {
+    // OpenCode le pone nombre al chat después de la primera respuesta.
+    await this.refreshSessionList();
+    const current = this.sessions.find((s) => s.sessionId === this.currentSessionId);
+    const title =
+      current && !isDefaultTitle(current.title)
+        ? sessionTitle(current)
+        : `${t("OpenCode chat")} ${new Date().toISOString().slice(0, 10)}`;
+    await createNoteFromMarkdown(this.app, chatToMarkdown(title, this.items, new Date()));
+  }
+
   private async attachFile(file: TFile): Promise<void> {
     const content = this.plugin.settings.includeNoteContent
       ? await this.app.vault.cachedRead(file)
@@ -1390,6 +1452,21 @@ export class OpenCodeChatView extends ItemView {
         attr: { title: att.filePath },
       });
 
+      const linked =
+        att.kind === "note" && !this.attachedViaLinks.has(att.filePath)
+          ? linkedNotes(this.app.metadataCache.resolvedLinks, att.filePath, MAX_LINKED_NOTES)
+          : { notes: [], total: 0 };
+      const linkCount = linked.total;
+      const attached = new Set(this.attachments.filter((a) => a.kind === "note").map((a) => a.filePath));
+      if (linked.notes.some((n) => !attached.has(n))) {
+        const linksBtn = chip.createEl("button", {
+          cls: "opencode-chip-links",
+          text: t("+ linked ({0})", linkCount),
+          attr: { "aria-label": t("Also attach the notes it links to") },
+        });
+        linksBtn.addEventListener("click", () => void this.attachLinkedNotes(att.filePath));
+      }
+
       const removeBtn = chip.createEl("button", {
         cls: "opencode-chip-remove",
         attr: { "aria-label": t("Remove attachment") },
@@ -1397,6 +1474,7 @@ export class OpenCodeChatView extends ItemView {
       setIcon(removeBtn, "x");
       removeBtn.addEventListener("click", () => {
         this.attachments = this.attachments.filter((a) => a.id !== att.id);
+        this.attachedViaLinks.delete(att.filePath);
         this.renderAttachments();
       });
     }
@@ -1495,6 +1573,8 @@ export class OpenCodeChatView extends ItemView {
       this.autoResizeInput();
       this.popover.close();
       this.attachments = [];
+    this.attachedViaLinks.clear();
+      this.attachedViaLinks.clear();
       this.renderAttachments();
       this.renderQueue();
       return;
@@ -1504,6 +1584,7 @@ export class OpenCodeChatView extends ItemView {
     this.autoResizeInput();
     this.popover.close();
     this.attachments = [];
+    this.attachedViaLinks.clear();
     this.renderAttachments();
 
     await this.executePromptTurn(this.currentSessionId, text, attachmentsToSend);

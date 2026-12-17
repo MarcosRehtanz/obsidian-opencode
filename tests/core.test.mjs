@@ -982,7 +982,8 @@ test("títulos por defecto de OpenCode y errores conocidos", () => {
   assert.equal(sessions.friendlyError("timeout"), null);
 });
 
-const { forkTitle, openCodeMessageId, parseCompaction, parseMessagePage } = loadTsModule("src/chat-actions-model.ts");
+const { chatToMarkdown, forkTitle, openCodeMessageId, parseCompaction, parseMessagePage } = loadTsModule("src/chat-actions-model.ts");
+const { linkedNotes } = loadTsModule("src/links-model.ts");
 
 test("bifurcar: encuentra el ID de OpenCode de un mensaje del usuario", () => {
   const msg = (id, role = "user") => ({ type: "message", id, role, text: id, thought: "", toolCalls: [] });
@@ -1015,4 +1016,25 @@ test("bifurcar: cada copia tiene su nombre", () => {
   assert.equal(forkTitle("Plan de riego (copia 1)", ["Plan de riego", "Plan de riego (copia 1)"]), "Plan de riego (copia 2)");
   assert.equal(forkTitle("Plan de riego (fork #1)", ["Plan de riego (copia 1)"]), "Plan de riego (copia 2)");
   assert.equal(forkTitle("", []), null);
+});
+
+test("exportar: la charla como Markdown, sin pensamientos ni avisos", () => {
+  const items = [
+    { type: "message", id: "1", role: "user", text: "¿Qué dice la nota?", thought: "", toolCalls: [],
+      attachments: [{ id: "a", kind: "note", filePath: "Huerta/Riego.md", content: "" }, { id: "b", kind: "selection", filePath: "Huerta/Riego.md", content: "x" }] },
+    { type: "system", id: "s", text: "Resumiendo el chat…" },
+    { type: "message", id: "2", role: "assistant", text: "Habla del [[Riego]].", thought: "pensando", toolCalls: [] },
+    { type: "message", id: "3", role: "assistant", text: "  ", thought: "", toolCalls: [] },
+  ];
+  assert.equal(
+    chatToMarkdown("Plan", items, new Date("2026-12-17T10:00:00Z")),
+    "# Plan\n\n> Chat de OpenCode, exportado el 2026-12-17.\n\n## Tú\n\n¿Qué dice la nota?\n\nAdjuntos: [[Huerta/Riego]]\n\n## OpenCode\n\nHabla del [[Riego]].\n",
+  );
+});
+
+test("adjuntar enlazadas: solo notas que existen, las más enlazadas primero", () => {
+  const resolved = { "A.md": { "B.md": 1, "C.md": 3, "foto.png": 2, "A.md": 1 }, "B.md": { "A.md": 1 } };
+  assert.deepEqual(linkedNotes(resolved, "A.md", 20), { notes: ["C.md", "B.md"], total: 2 });
+  assert.deepEqual(linkedNotes(resolved, "A.md", 1), { notes: ["C.md"], total: 2 });
+  assert.deepEqual(linkedNotes(resolved, "Z.md", 20), { notes: [], total: 0 });
 });

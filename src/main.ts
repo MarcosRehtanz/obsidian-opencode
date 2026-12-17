@@ -124,6 +124,15 @@ export default class OpenCodePlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "send-active-note-with-links",
+      name: t("Send active note and the notes it links to"),
+      callback: async () => {
+        const view = await this.activateView();
+        await view?.attachActiveNoteWithLinks();
+      },
+    });
+
+    this.addCommand({
       id: "send-selection",
       name: t("Send selection to chat"),
       callback: async () => {

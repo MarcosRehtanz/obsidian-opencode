@@ -55,8 +55,9 @@ Las respuestas son listas de notas, así el agente lee solo las que necesita. Se
 ### Chat
 
 - Varios chats a la vez, uno por panel, con un gestor para buscarlos, renombrarlos y borrarlos.
-- Adjuntar la nota activa, una selección o imágenes. `@` menciona una nota y `/` ejecuta un comando.
+- Adjuntar la nota activa, una selección o imágenes. `@` menciona una nota y `/` ejecuta un comando. Una nota adjunta ofrece sumar también las notas que enlaza (hasta 20, primero las más enlazadas).
 - Aprobar o rechazar acciones cuando OpenCode pide permiso.
+- Insertar una respuesta en la nota activa o guardarla como nota nueva, o exportar el chat entero como nota.
 - Bifurcar un chat para probar otro camino sin perder el original, entero o desde cualquiera de tus mensajes. Para cambiar un mensaje y reenviarlo, el plugin abre una copia hasta ese mensaje: el original queda como estaba.
 - Resumir un chat largo cuando llena la ventana de contexto del modelo. El agente se queda con el resumen; la charla completa sigue guardada y a la vista.
 

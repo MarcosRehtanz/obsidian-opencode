@@ -1969,3 +1969,17 @@
   justify-content: space-between;
   margin-top: 12px;
 }
+
+.opencode-chip-links {
+  padding: 0 6px;
+  height: auto;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-accent);
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--radius-s);
+}
+
+.opencode-chip-links:hover {
+  background: var(--background-modifier-hover);
+}

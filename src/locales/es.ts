@@ -538,4 +538,24 @@ export const es = {
   "The summary is taking too long. Check the chat again in a while.":
     "El resumen está tardando demasiado. Volvé a mirar el chat en un rato.",
   "{0} (copy {1})": "{0} (copia {1})",
+  "Export chat as note":
+    "Exportar el chat como nota",
+  "This note doesn't link to other notes.":
+    "Esta nota no enlaza a otras notas.",
+  "Attached {0} of the {1} linked notes ({2}): the ones it links to most.":
+    "Se adjuntaron {0} de las {1} notas enlazadas ({2}): las que más enlaza.",
+  "Attached {0} linked notes ({1}).":
+    "Se adjuntaron {0} notas enlazadas ({1}).",
+  "OpenCode chat":
+    "Chat de OpenCode",
+  "+ linked ({0})":
+    "+ enlazadas ({0})",
+  "Also attach the notes it links to":
+    "Adjuntar también las notas que enlaza",
+  "Send active note and the notes it links to":
+    "Enviar la nota activa y las notas que enlaza",
+  "OpenCode chat, exported on {0}.":
+    "Chat de OpenCode, exportado el {0}.",
+  "Attached: {0}":
+    "Adjuntos: {0}",
 } as const;

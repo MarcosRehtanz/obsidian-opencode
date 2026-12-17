@@ -130,3 +130,15 @@ export function mentionPattern(names: string[]): RegExp | null {
 export function withoutLinks(text: string): string {
   return text.replace(/!?\[\[[^\]\n]*\]\]/g, " ").replace(/\]\([^)\n]*\)/g, "] ");
 }
+
+/**
+ * Notas a las que enlaza `source`, las más enlazadas primero. Solo notas
+ * (`.md`) que existen; no se cuenta a sí misma.
+ */
+export function linkedNotes(resolved: LinkCounts, source: string, limit: number): { notes: string[]; total: number } {
+  const all = linksFrom(resolved, source)
+    .filter((l) => l.path.toLowerCase().endsWith(".md"))
+    .sort((a, b) => b.count - a.count || a.path.localeCompare(b.path))
+    .map((l) => l.path);
+  return { notes: all.slice(0, limit), total: all.length };
+}
